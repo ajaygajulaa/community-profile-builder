@@ -74,7 +74,7 @@ This project is built with:
 
 ## How can I deploy this project?
 
-Simply open [Lovable](https://lovable.dev/projects/06d4edca-bd2f-4f70-9969-f90c5afaa6e1) and click on Share -> Publish.
+Build with `npm run build` and deploy `dist` at the domain root. Unknown app URLs return to the sign-in screen. Direct visits and refreshes need the host to serve `index.html` for non-file paths (SPA fallback); `public/_redirects` provides this on Netlify-compatible hosts. Configure the equivalent rewrite on other hosts, including Lovable if needed. Vite's development and preview servers already provide the fallback. Check the deployed site's asset and direct-route responses, since fallback behavior varies by host.
 
 ## Can I connect a custom domain to my Lovable project?
 

@@ -29,7 +29,6 @@ test("app headings and card titles have no overriding color classes", async () =
     ["src/components/Home.tsx", 10],
     ["src/components/AdminDashboard.tsx", 10],
     ["src/components/UserProfile.tsx", 3],
-    ["src/pages/NotFound.tsx", 1],
   ]) {
     const source = await readFile(file, "utf8");
     const headings = [...source.matchAll(/<(?:h[1-6]|CardTitle)\b[^>]*>/g)];
