@@ -52,7 +52,7 @@ npm run dev
 
 ## Tests
 
-Run `npm test`, `npm run build`, `npx tsc -p tsconfig.app.json --noEmit` and `npm run lint`. Tests include a local demo flow and component interaction tests.
+Run `npm test`, `npm run build`, `npx tsc -p tsconfig.app.json --noEmit` and `npm run lint`. Tests include a local demo flow, component interaction tests and a built Vite preview HTTP smoke test.
 
 ## Static demo limitations
 
@@ -74,7 +74,7 @@ This project is built with:
 
 ## How can I deploy this project?
 
-Build with `npm run build` and deploy `dist` at the domain root. Unknown app URLs return to the sign-in screen. Direct visits and refreshes need the host to serve `index.html` for non-file paths (SPA fallback); `public/_redirects` provides this on Netlify-compatible hosts. Configure the equivalent rewrite on other hosts, including Lovable if needed. Vite's development and preview servers already provide the fallback. Check the deployed site's asset and direct-route responses, since fallback behavior varies by host.
+Build with `npm run build` and deploy `dist` at the domain root. To check the built app locally, run `npm run preview` after building and open the Local URL printed by Vite. Unknown app URLs return to the sign-in screen. Direct visits and refreshes need the host to serve `index.html` for non-file paths (SPA fallback); `public/_redirects` provides this on Netlify-compatible hosts. Configure the equivalent rewrite on other hosts, including Lovable if needed. Vite's development and preview servers already provide the fallback. A full-page 404 from a deployment can occur before the app loads; check its URL, deployment version, asset responses and host rewrite separately. Local preview does not validate another host's configuration.
 
 ## Can I connect a custom domain to my Lovable project?
 
