@@ -2,7 +2,7 @@
 
 ## Summary
 
-Use static, shared fund amounts on admin and member
+Remove 404 page; keep static shared fund amounts
 
 ## What changed
 
@@ -41,3 +41,9 @@ Use static, shared fund amounts on admin and member
 ## Open questions
 
 - Confirm the placeholder amounts (25,500 and 1,000) are the ones wanted for the static version.
+
+## Follow-up: 404 page still showing
+
+- Cause: `src/App.tsx` had a catch-all `*` route rendering `src/pages/NotFound.tsx`. Any URL other than `/` (a refreshed or deep-linked path, a trailing path from a host) showed "404 Oops! Page not found". The app is a single screen at `/` with state-based views, so no other route exists.
+- Fix: removed `src/pages/NotFound.tsx`; `*` now redirects to `/` with `<Navigate replace />`. Removed its entry from `HeadingColors.test.mjs`.
+- Test: `src/App.test.tsx` "sends an unknown path to the app instead of a 404 page". `npm test`: node 6 pass, Vitest 14 pass. Lint: same 4 pre-existing errors. No browser check.
