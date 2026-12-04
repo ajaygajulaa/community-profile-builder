@@ -21,6 +21,8 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
   const [financialData, setFinancialData] = useState<FinancialData[]>([]);
   const [ganeshAmount, setGaneshAmount] = useState(0);
   const [goldAmount, setGoldAmount] = useState(0);
+  const [savedGaneshAmount, setSavedGaneshAmount] = useState(0);
+  const [savedGoldAmount, setSavedGoldAmount] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadDescription, setUploadDescription] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -44,6 +46,8 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
       
       setGaneshAmount(ganeshData?.current_amount || 0);
       setGoldAmount(goldData?.total_fund || 0);
+      setSavedGaneshAmount(ganeshData?.current_amount || 0);
+      setSavedGoldAmount(goldData?.total_fund || 0);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -76,6 +80,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
     setIsLoading(true);
     try {
       await updateFinancialData('ganesh_chanda', { current_amount: ganeshAmount });
+      setSavedGaneshAmount(ganeshAmount);
       toast({
         title: "Ganesh Chanda Updated",
         description: `Amount updated to ₹${ganeshAmount.toLocaleString()}`,
@@ -96,6 +101,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
     setIsLoading(true);
     try {
       await updateFinancialData('marriage_gold', { total_fund: goldAmount });
+      setSavedGoldAmount(goldAmount);
       toast({
         title: "Marriage Gold Fund Updated",
         description: `Amount updated to ₹${goldAmount.toLocaleString()}`,
@@ -344,7 +350,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
               </CardHeader>
               <CardContent>
                 <p className="text-3xl font-bold text-orange-600">
-                  ₹{ganeshAmount.toLocaleString()}
+                  ₹{savedGaneshAmount.toLocaleString()}
                 </p>
               </CardContent>
             </Card>
@@ -357,7 +363,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
               </CardHeader>
               <CardContent>
                 <p className="text-3xl font-bold text-pink-600">
-                  ₹{goldAmount.toLocaleString()}
+                  ₹{savedGoldAmount.toLocaleString()}
                 </p>
               </CardContent>
             </Card>
