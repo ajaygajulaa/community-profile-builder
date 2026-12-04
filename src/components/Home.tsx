@@ -4,7 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, Coins, Heart, Camera, Video, User } from "lucide-react";
-import { getFinancialData, getMediaFiles, type User as UserType, type FinancialData, type MediaFile } from "@/services/database";
+import { getMediaFiles, type User as UserType, type MediaFile } from "@/services/database";
+import { GANESH_FUND, MARRIAGE_FUND } from "@/lib/fundAmounts";
 import { useToast } from "@/hooks/use-toast";
 
 interface HomeProps {
@@ -14,7 +15,6 @@ interface HomeProps {
 }
 
 const Home = ({ currentUser, onLogout, onProfileClick }: HomeProps) => {
-  const [financialData, setFinancialData] = useState<FinancialData[]>([]);
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
   const { toast } = useToast();
 
@@ -24,12 +24,7 @@ const Home = ({ currentUser, onLogout, onProfileClick }: HomeProps) => {
 
   const loadData = async () => {
     try {
-      const [financialDataResult, mediaFilesResult] = await Promise.all([
-        getFinancialData(),
-        getMediaFiles()
-      ]);
-      
-      setFinancialData(financialDataResult);
+      const mediaFilesResult = await getMediaFiles();
       setMediaFiles(mediaFilesResult);
     } catch (error) {
       console.error('Error loading data:', error);
@@ -40,9 +35,6 @@ const Home = ({ currentUser, onLogout, onProfileClick }: HomeProps) => {
       });
     }
   };
-
-  const ganeshData = financialData.find(f => f.type === 'ganesh_chanda');
-  const goldData = financialData.find(f => f.type === 'marriage_gold');
 
   const photoFiles = mediaFiles.filter(file => file.file_type === 'image');
   const videoFiles = mediaFiles.filter(file => file.file_type === 'video');
@@ -101,13 +93,13 @@ const Home = ({ currentUser, onLogout, onProfileClick }: HomeProps) => {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="bg-orange-50 p-4 rounded-lg">
                     <h3 className="font-semibold mb-2">Current Collection</h3>
-                    <p className="text-2xl font-bold text-orange-600">₹{ganeshData?.current_amount?.toLocaleString() || '0'}</p>
-                    <p className="text-sm text-orange-600">Target: ₹{ganeshData?.target_amount?.toLocaleString() || '50,000'}</p>
+                    <p className="text-2xl font-bold text-orange-600">₹{GANESH_FUND.currentAmount.toLocaleString()}</p>
+                    <p className="text-sm text-orange-600">Target: ₹{GANESH_FUND.targetAmount.toLocaleString()}</p>
                   </div>
                   <div className="bg-green-50 p-4 rounded-lg">
                     <h3 className="font-semibold mb-2">Contributors</h3>
-                    <p className="text-2xl font-bold text-green-600">{ganeshData?.contributors || 0}</p>
-                    <p className="text-sm text-green-600">out of {ganeshData?.total_members || 0} members</p>
+                    <p className="text-2xl font-bold text-green-600">{GANESH_FUND.contributors}</p>
+                    <p className="text-sm text-green-600">out of {GANESH_FUND.totalMembers} members</p>
                   </div>
                 </div>
                 <div className="mt-6">
@@ -133,13 +125,13 @@ const Home = ({ currentUser, onLogout, onProfileClick }: HomeProps) => {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="bg-pink-50 p-4 rounded-lg">
                     <h3 className="font-semibold mb-2">Total Fund</h3>
-                    <p className="text-2xl font-bold text-pink-600">₹{goldData?.total_fund?.toLocaleString() || '0'}</p>
+                    <p className="text-2xl font-bold text-pink-600">₹{MARRIAGE_FUND.totalFund.toLocaleString()}</p>
                     <p className="text-sm text-pink-600">Available for distribution</p>
                   </div>
                   <div className="bg-purple-50 p-4 rounded-lg">
                     <h3 className="font-semibold mb-2">Recent Support</h3>
-                    <p className="text-2xl font-bold text-purple-600">₹{goldData?.recent_support?.toLocaleString() || '0'}</p>
-                    <p className="text-sm text-purple-600">Given to {goldData?.last_recipient || 'N/A'}</p>
+                    <p className="text-2xl font-bold text-purple-600">₹{MARRIAGE_FUND.recentSupport.toLocaleString()}</p>
+                    <p className="text-sm text-purple-600">Given to {MARRIAGE_FUND.lastRecipient}</p>
                   </div>
                 </div>
                 <div className="mt-6">

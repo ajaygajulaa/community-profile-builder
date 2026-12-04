@@ -1,38 +1,43 @@
-# Summary
+# CO-1: Make the fund amounts consistent for user and admin
 
-Verify existing green headings
+## Summary
+
+Use static, shared fund amounts on admin and member
 
 ## What changed
 
-- Confirmed the existing shared heading style is green; no production color change was needed.
-- Added a test that the app entry loads the shared stylesheet, and ignored common build, coverage and cache directories.
+- `src/lib/fundAmounts.ts` (new): static `GANESH_FUND` and `MARRIAGE_FUND` constants used by both screens.
+- `src/components/AdminDashboard.tsx`: removed all `financial_data` reads and writes (`getFinancialData`, `updateFinancialData`), the editable amount inputs, Update buttons and the saved/typed amount state. The management cards and the "Ganesh Fund" / "Marriage Fund" summary cards now show the static amounts.
+- `src/components/Home.tsx`: the Ganesh and Marriage tabs now show the same static amounts instead of loading `financial_data`. Media loading is unchanged.
+- `src/components/AdminDashboard.test.tsx`: replaced the earlier saved-amount tests (they covered load/save behaviour that was removed).
 
 ## Decisions
 
-- Retained the existing dark green (`#166534`) and heading-specific override behavior. Card titles already render as h3 elements.
+- Reviewer feedback: the page showed a 404 and asked to remove the data-related code and keep it static for now. The 404 came from the `financial_data` requests, so those are gone from both screens. Users and media loading are untouched.
+- Placeholder values: Ganesh 25,500 (target 50,000) and Marriage 1,000, taken from the earlier plan's example. Other fields (contributors, recent support) are 0 / N/A.
+- Because both screens read one constant, they cannot differ.
+- `getFinancialData` / `updateFinancialData` remain in `src/services/database.ts`, unused, for when the data is wired back.
 
 ## How each criterion is met
 
-- Green headings: `app entry loads the shared heading stylesheet`, `generated CSS gives all heading levels the shared green`, `app headings and card titles have no overriding color classes`, and `login heading and card title use the shared style` cover the stylesheet, app markup and rendered login.
+- Admin and member show the same amounts: `shows the static Ganesh and Marriage amounts on the admin summary cards` and `shows the same amounts on the member Home screen as on the admin dashboard` (both read the shared constants).
+- Data-related code removed (no 404): `does not read or write financial data...` (no fund inputs or update buttons; financial-data functions are not used).
 
 ## How to verify
 
-Run `npm test` and `npm run dev`. Inspect headings on login, registration, member tabs, profile, admin and the 404 page.
+`npm test`, `npm run lint`. Run `npm run dev`; admin and member should both show ₹25,500 (Ganesh) and ₹1,000 (Marriage) with no failing network request for `financial_data`.
 
 ## Tests
 
-- Added `app entry loads the shared heading stylesheet`.
-- `npm test`: passed before the change (3 tests) and after it (4 tests).
-- `npm run build`: passed; Browserslist data is outdated.
-- `npx tsc -b --noEmit`: passed.
-- `npm run lint`: failed with four pre-existing errors in `ui/command.tsx`, `ui/textarea.tsx`, `pages/Index.tsx`, and `tailwind.config.ts`, plus ten warnings.
-- `npx eslint src/components/HeadingColors.test.mjs`: passed.
-- Browser visual inspection was not performed; no browser executable was found.
+- `npm test`: `node --test` 6 pass; Vitest 13 pass (3 in the new admin file).
+- `npm run lint`: the same 4 pre-existing errors and 10 warnings in files I did not touch.
+- `npx tsc -p tsconfig.app.json --noEmit`: no errors.
+- No browser check was performed.
 
 ## Docs updated
 
-- This change note. README already describes the heading tests; no other documentation changed.
+- This change note. README needed no change.
 
 ## Open questions
 
-None.
+- Confirm the placeholder amounts (25,500 and 1,000) are the ones wanted for the static version.

@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Shield, Upload, Coins, Heart, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getUsers, getFinancialData, updateFinancialData, deleteUser, uploadMediaFile, type User, type FinancialData } from "@/services/database";
+import { getUsers, deleteUser, uploadMediaFile, type User } from "@/services/database";
+import { GANESH_FUND, MARRIAGE_FUND } from "@/lib/fundAmounts";
 
 interface AdminDashboardProps {
   currentUser: User;
@@ -18,11 +19,6 @@ interface AdminDashboardProps {
 const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
-  const [financialData, setFinancialData] = useState<FinancialData[]>([]);
-  const [ganeshAmount, setGaneshAmount] = useState(0);
-  const [goldAmount, setGoldAmount] = useState(0);
-  const [savedGaneshAmount, setSavedGaneshAmount] = useState(0);
-  const [savedGoldAmount, setSavedGoldAmount] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadDescription, setUploadDescription] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -33,21 +29,8 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
 
   const loadData = async () => {
     try {
-      const [usersData, financialDataResult] = await Promise.all([
-        getUsers(),
-        getFinancialData()
-      ]);
-      
+      const usersData = await getUsers();
       setUsers(usersData);
-      setFinancialData(financialDataResult);
-      
-      const ganeshData = financialDataResult.find(f => f.type === 'ganesh_chanda');
-      const goldData = financialDataResult.find(f => f.type === 'marriage_gold');
-      
-      setGaneshAmount(ganeshData?.current_amount || 0);
-      setGoldAmount(goldData?.total_fund || 0);
-      setSavedGaneshAmount(ganeshData?.current_amount || 0);
-      setSavedGoldAmount(goldData?.total_fund || 0);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -73,48 +56,6 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
         description: "Failed to remove user",
         variant: "destructive",
       });
-    }
-  };
-
-  const updateGaneshAmount = async () => {
-    setIsLoading(true);
-    try {
-      await updateFinancialData('ganesh_chanda', { current_amount: ganeshAmount });
-      setSavedGaneshAmount(ganeshAmount);
-      toast({
-        title: "Ganesh Chanda Updated",
-        description: `Amount updated to ₹${ganeshAmount.toLocaleString()}`,
-      });
-    } catch (error) {
-      console.error('Error updating Ganesh amount:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update Ganesh Chanda amount",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const updateGoldAmount = async () => {
-    setIsLoading(true);
-    try {
-      await updateFinancialData('marriage_gold', { total_fund: goldAmount });
-      setSavedGoldAmount(goldAmount);
-      toast({
-        title: "Marriage Gold Fund Updated",
-        description: `Amount updated to ₹${goldAmount.toLocaleString()}`,
-      });
-    } catch (error) {
-      console.error('Error updating Gold amount:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update Marriage Gold Fund",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -181,7 +122,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
             </CardHeader>
           </Card>
 
-          {/* Financial Management */}
+          {/* Financial Management (static for now) */}
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
@@ -190,23 +131,9 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
                   <span>Ganesh Chanda Management</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="ganesh-amount">Current Amount (₹)</Label>
-                  <Input
-                    id="ganesh-amount"
-                    type="number"
-                    value={ganeshAmount}
-                    onChange={(e) => setGaneshAmount(Number(e.target.value))}
-                  />
-                </div>
-                <Button 
-                  onClick={updateGaneshAmount} 
-                  className="w-full"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Updating..." : "Update Ganesh Chanda Amount"}
-                </Button>
+              <CardContent>
+                <p className="text-sm text-gray-600">Current Amount (₹)</p>
+                <p className="text-2xl font-bold text-orange-600">₹{GANESH_FUND.currentAmount.toLocaleString()}</p>
               </CardContent>
             </Card>
 
@@ -217,23 +144,9 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
                   <span>Marriage Gold Fund</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="gold-amount">Total Fund (₹)</Label>
-                  <Input
-                    id="gold-amount"
-                    type="number"
-                    value={goldAmount}
-                    onChange={(e) => setGoldAmount(Number(e.target.value))}
-                  />
-                </div>
-                <Button 
-                  onClick={updateGoldAmount} 
-                  className="w-full"
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Updating..." : "Update Marriage Gold Fund"}
-                </Button>
+              <CardContent>
+                <p className="text-sm text-gray-600">Total Fund (₹)</p>
+                <p className="text-2xl font-bold text-pink-600">₹{MARRIAGE_FUND.totalFund.toLocaleString()}</p>
               </CardContent>
             </Card>
           </div>
@@ -350,7 +263,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
               </CardHeader>
               <CardContent>
                 <p className="text-3xl font-bold text-orange-600">
-                  ₹{savedGaneshAmount.toLocaleString()}
+                  ₹{GANESH_FUND.currentAmount.toLocaleString()}
                 </p>
               </CardContent>
             </Card>
@@ -363,7 +276,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
               </CardHeader>
               <CardContent>
                 <p className="text-3xl font-bold text-pink-600">
-                  ₹{savedGoldAmount.toLocaleString()}
+                  ₹{MARRIAGE_FUND.totalFund.toLocaleString()}
                 </p>
               </CardContent>
             </Card>
