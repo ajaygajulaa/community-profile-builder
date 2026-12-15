@@ -66,6 +66,12 @@ describe("auth", () => {
     expect((await register()).status).toBe(409);
   });
 
+  it("treats email case and surrounding spaces as the same address", async () => {
+    await register("asha@example.com");
+    expect((await register(" Asha@Example.com ")).status).toBe(409);
+    expect((await call("POST", "/api/login", { email: " ASHA@example.com", password: "secret1" })).status).toBe(200);
+  });
+
   it("rejects registration without a password", async () => {
     expect((await call("POST", "/api/register", { name: "A", email: "a@b.c" })).status).toBe(400);
   });

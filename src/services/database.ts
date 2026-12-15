@@ -60,9 +60,16 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const token = sessionStorage.getItem(TOKEN_KEY);
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (typeof init.body === 'string') headers.set('Content-Type', 'application/json');
-  const response = await fetch(path, { ...init, headers });
+  const unreachable = 'Cannot reach the server. Start it with "npm run dev" (the API must be running).';
+  let response: Response;
+  try {
+    response = await fetch(path, { ...init, headers });
+  } catch {
+    throw new Error(unreachable);
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
+    if (!body.error && response.status >= 500) throw new Error(unreachable);
     throw new Error(body.error || `Request failed (${response.status})`);
   }
   return response.status === 204 ? (undefined as T) : response.json();

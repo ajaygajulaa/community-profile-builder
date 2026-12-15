@@ -64,7 +64,8 @@ export function createApp(db: Db, options: Options = {}) {
 
   // Auth
   app.post("/api/register", (req, res) => {
-    const { name, email, password, phone, occupation, interests, age } = req.body ?? {};
+    const { name, password, phone, occupation, interests, age } = req.body ?? {};
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
     if (!name || !email || !password) return void res.status(400).json({ error: "Name, email and password are required" });
     if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) return void res.status(409).json({ error: "Email already registered" });
     const id = crypto.randomUUID();
@@ -76,8 +77,9 @@ export function createApp(db: Db, options: Options = {}) {
   });
 
   app.post("/api/login", (req, res) => {
-    const { email, password } = req.body ?? {};
-    const row = db.prepare("SELECT * FROM users WHERE email = ?").get(email ?? "") as Row | undefined;
+    const { password } = req.body ?? {};
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const row = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as Row | undefined;
     if (!row || typeof password !== "string" || !bcrypt.compareSync(password, row.password_hash as string)) {
       return void res.status(401).json({ error: "Invalid email or password" });
     }
