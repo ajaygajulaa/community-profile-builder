@@ -28,6 +28,10 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
   const { toast } = useToast();
 
   const handleLogin = async () => {
+    if (!loginEmail.trim() || !loginPassword) {
+      toast({ title: "Login failed", description: "Enter your email and password", variant: "destructive" });
+      return;
+    }
     setIsLoading(true);
     try {
       const user = await login(loginEmail, loginPassword);
@@ -50,7 +54,7 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
       console.error('Login error:', error);
       toast({
         title: "Login failed",
-        description: "An error occurred during login",
+        description: error instanceof Error && error.message ? error.message : "An error occurred during login",
         variant: "destructive",
       });
     } finally {
@@ -59,6 +63,10 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
   };
 
   const handleRegister = async () => {
+    if (!registerData.name.trim() || !registerData.email.trim() || !registerData.password) {
+      toast({ title: "Registration failed", description: "Name, email and password are required", variant: "destructive" });
+      return;
+    }
     setIsLoading(true);
     try {
       const newUser = await createUser({
@@ -81,7 +89,7 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
       console.error('Registration error:', error);
       toast({
         title: "Registration failed",
-        description: "An error occurred during registration",
+        description: error instanceof Error && error.message ? error.message : "An error occurred during registration",
         variant: "destructive",
       });
     } finally {

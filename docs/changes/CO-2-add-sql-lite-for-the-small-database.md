@@ -39,3 +39,9 @@ README.md.
 ## Open questions
 - Should the static fund figures be replaced by contribution totals?
 - Where will the API be hosted in production? Lovable publishing only serves the static front end.
+
+## Rework: make registration and login work (review comment)
+- Verified end to end against the real server: `POST /api/register` stores a bcrypt hash and returns a session; `POST /api/login` with the same credentials succeeds.
+- `LoginForm` now validates required fields client-side (email + password for sign-in; name, email, password for registration) and shows the server's reason (e.g. "Email already registered", "Invalid email or password") instead of a generic error.
+- New tests in `LoginForm.registration.test.tsx`: "requires name, email and password before registering", "requires email and password before signing in", "shows the server's reason when the email is already registered". Existing failure tests now fill the form first.
+- `npm test` 6 node + 34 vitest pass; `npm run typecheck` and `npm run build` pass.

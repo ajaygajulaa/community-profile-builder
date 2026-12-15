@@ -51,3 +51,9 @@ Run `npm test` and `npm run build`. Start `npm run dev` and inspect login and re
 ## Open questions
 
 None.
+
+## Rework: registration and login (CO-2 review)
+
+- Summary: Make registration and login validate and report errors
+- `LoginForm` validates required fields and shows the server's reason (duplicate email, invalid credentials). Registration and login verified against the real SQLite API (hashed password stored, login succeeds).
+- Tests: added "requires name, email and password before registering", "requires email and password before signing in", "shows the server's reason when the email is already registered". `npm test` (6 node, 34 Vitest), `npm run typecheck` and `npm run build` pass.
