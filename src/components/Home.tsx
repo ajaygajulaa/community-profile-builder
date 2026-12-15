@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, Coins, Heart, Camera, Video, User } from "lucide-react";
-import { getMediaFiles, type User as UserType, type MediaFile } from "@/services/database";
+import { getMediaFiles, mediaUrl, type User as UserType, type MediaFile } from "@/services/database";
 import { GANESH_FUND, MARRIAGE_FUND } from "@/lib/fundAmounts";
 import { useToast } from "@/hooks/use-toast";
 
@@ -158,10 +158,7 @@ const Home = ({ currentUser, onLogout, onProfileClick }: HomeProps) => {
                   {photoFiles.length > 0 ? (
                     photoFiles.slice(0, 8).map((file) => (
                       <div key={file.id} className="aspect-square bg-gray-200 rounded-lg flex items-center justify-center">
-                        <div className="text-center p-2">
-                          <Camera className="w-8 h-8 text-gray-400 mx-auto mb-1" />
-                          <p className="text-xs text-gray-500 truncate">{file.filename}</p>
-                        </div>
+                        <img src={mediaUrl(file)} alt={file.description || file.filename} className="w-full h-full object-cover rounded-lg" />
                       </div>
                     ))
                   ) : (
@@ -196,10 +193,7 @@ const Home = ({ currentUser, onLogout, onProfileClick }: HomeProps) => {
                   {videoFiles.length > 0 ? (
                     videoFiles.slice(0, 6).map((file) => (
                       <div key={file.id} className="aspect-video bg-gray-200 rounded-lg flex items-center justify-center">
-                        <div className="text-center p-2">
-                          <Video className="w-8 h-8 text-gray-400 mx-auto mb-1" />
-                          <p className="text-xs text-gray-500 truncate">{file.filename}</p>
-                        </div>
+                        <video src={mediaUrl(file)} controls className="w-full h-full object-cover rounded-lg" />
                       </div>
                     ))
                   ) : (

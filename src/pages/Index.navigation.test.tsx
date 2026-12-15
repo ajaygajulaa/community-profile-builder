@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Index from "./Index";
-import { getUserByEmail, getUsers, getFinancialData, getMediaFiles } from "@/services/database";
+import { login, getUsers, getFinancialData, getMediaFiles } from "@/services/database";
 
 vi.mock("@/services/database", () => ({
-  getUserByEmail: vi.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
   getUsers: vi.fn(),
   getFinancialData: vi.fn(),
   getMediaFiles: vi.fn(),
@@ -18,7 +19,7 @@ const otherMember = { ...member, id: "2", name: "Ravi", email: "ravi@example.com
 const admin = { ...member, id: "3", name: "Admin", email: "admin@gmail.com", role: "admin" as const };
 
 beforeEach(() => {
-  vi.mocked(getUserByEmail).mockImplementation(async (email) => [member, otherMember, admin].find(user => user.email === email) ?? null);
+  vi.mocked(login).mockImplementation(async (email) => [member, otherMember, admin].find(user => user.email === email) ?? null);
   vi.mocked(getUsers).mockResolvedValue([member, otherMember, admin]);
   vi.mocked(getFinancialData).mockResolvedValue([]);
   vi.mocked(getMediaFiles).mockResolvedValue([]);

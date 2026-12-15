@@ -5,6 +5,7 @@ import LoginForm from "@/components/LoginForm";
 import Home from "@/components/Home";
 import UserProfile from "@/components/UserProfile";
 import AdminDashboard from "@/components/AdminDashboard";
+import { logout } from "@/services/database";
 
 const Index = () => {
   const [currentUser, setCurrentUser] = useState(null);
@@ -17,6 +18,7 @@ const Index = () => {
   };
 
   const handleLogout = () => {
+    logout();
     setCurrentUser(null);
     setCurrentView("home");
     toast({

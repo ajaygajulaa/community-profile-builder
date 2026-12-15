@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Shield, Upload, Coins, Heart, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getUsers, deleteUser, uploadMediaFile, type User } from "@/services/database";
+import { getUsers, deleteUser, uploadMediaFile, getContributions, addContribution, type User, type FundType, type ContributionSummary } from "@/services/database";
 import { GANESH_FUND, MARRIAGE_FUND } from "@/lib/fundAmounts";
 
 interface AdminDashboardProps {
@@ -22,6 +22,10 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadDescription, setUploadDescription] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [summary, setSummary] = useState<ContributionSummary | null>(null);
+  const [contribUser, setContribUser] = useState("");
+  const [contribFund, setContribFund] = useState<FundType>("ganesh_chanda");
+  const [contribAmount, setContribAmount] = useState("");
 
   useEffect(() => {
     loadData();
@@ -31,6 +35,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
     try {
       const usersData = await getUsers();
       setUsers(usersData);
+      setSummary(await getContributions());
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -59,6 +64,31 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
     }
   };
 
+  const handleAddContribution = async () => {
+    const amount = Number(contribAmount);
+    if (!contribUser || !(amount > 0)) {
+      toast({
+        title: "Invalid contribution",
+        description: "Choose a member and enter an amount above zero",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      await addContribution(contribUser, contribFund, amount);
+      setSummary(await getContributions());
+      setContribAmount("");
+      toast({ title: "Contribution recorded", description: `₹${amount.toLocaleString()} added` });
+    } catch (error) {
+      console.error('Error adding contribution:', error);
+      toast({
+        title: "Error",
+        description: "Failed to record contribution",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleFileUpload = async () => {
     if (!selectedFile) {
       toast({
@@ -71,7 +101,7 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
 
     setIsLoading(true);
     try {
-      await uploadMediaFile(selectedFile, uploadDescription, currentUser.id);
+      await uploadMediaFile(selectedFile, uploadDescription);
       toast({
         title: "File uploaded successfully",
         description: `${selectedFile.name} has been uploaded to the gallery`,
@@ -150,6 +180,64 @@ const AdminDashboard = ({ currentUser, onLogout }: AdminDashboardProps) => {
               </CardContent>
             </Card>
           </div>
+
+          {/* Contributions */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Coins className="w-5 h-5" />
+                <span>Contributions</span>
+              </CardTitle>
+              <CardDescription>
+                Record what each person gave; totals are the sum of all contributions
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-4 gap-3">
+                <select
+                  aria-label="Member"
+                  className="border rounded-md h-10 px-3 text-sm"
+                  value={contribUser}
+                  onChange={(e) => setContribUser(e.target.value)}
+                >
+                  <option value="">Select member</option>
+                  {users.filter(u => u.role === 'member').map(u => (
+                    <option key={u.id} value={u.id}>{u.name}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Fund"
+                  className="border rounded-md h-10 px-3 text-sm"
+                  value={contribFund}
+                  onChange={(e) => setContribFund(e.target.value as FundType)}
+                >
+                  <option value="ganesh_chanda">Ganesh Chanda</option>
+                  <option value="marriage_gold">Marriage Gold</option>
+                </select>
+                <Input
+                  aria-label="Amount"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="Amount (₹)"
+                  value={contribAmount}
+                  onChange={(e) => setContribAmount(e.target.value)}
+                />
+                <Button onClick={handleAddContribution}>Add Contribution</Button>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <p className="text-sm">Total Ganesh Chanda: <span data-testid="total-ganesh_chanda" className="font-bold">₹{(summary?.totals.ganesh_chanda ?? 0).toLocaleString()}</span></p>
+                <p className="text-sm">Total Marriage Gold: <span data-testid="total-marriage_gold" className="font-bold">₹{(summary?.totals.marriage_gold ?? 0).toLocaleString()}</span></p>
+              </div>
+              <ul className="space-y-2" aria-label="Contributions by person">
+                {(summary?.perPerson ?? []).map(p => (
+                  <li key={`${p.user_id}-${p.fund_type}`} className="flex justify-between border rounded-lg p-3 text-sm">
+                    <span>{p.user_name} • {p.fund_type === 'ganesh_chanda' ? 'Ganesh Chanda' : 'Marriage Gold'}</span>
+                    <span className="font-semibold">₹{p.amount.toLocaleString()}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
 
           {/* File Upload */}
           <Card>
