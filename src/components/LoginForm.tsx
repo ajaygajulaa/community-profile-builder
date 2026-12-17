@@ -20,7 +20,6 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
     name: "",
     email: "",
     password: "",
-    phone: "",
     occupation: "",
     interests: ""
   });
@@ -73,7 +72,6 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
         name: registerData.name,
         email: registerData.email,
         password: registerData.password,
-        phone: registerData.phone,
         occupation: registerData.occupation,
         interests: registerData.interests.split(",").map(i => i.trim()).filter(i => i),
         role: "member",
@@ -169,15 +167,6 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
                     placeholder="your.email@village.com"
                     value={registerData.email}
                     onChange={(e) => setRegisterData({...registerData, email: e.target.value})}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input
-                    id="phone"
-                    placeholder="+91 98765 43210"
-                    value={registerData.phone}
-                    onChange={(e) => setRegisterData({...registerData, phone: e.target.value})}
                   />
                 </div>
                 <div className="space-y-2">
