@@ -78,7 +78,8 @@ describe("registration", () => {
     await openRegistration();
 
     expect(screen.queryByLabelText(/age/i)).toBeNull();
-    for (const label of ["Full Name", "Email", "Phone", "Occupation", "Interests (comma separated)", "Password"]) {
+    expect(screen.queryByLabelText("Phone")).toBeNull();
+    for (const label of ["Full Name", "Email", "Occupation", "Interests (comma separated)", "Password"]) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     const name = screen.getByLabelText("Full Name");
@@ -94,7 +95,6 @@ describe("registration", () => {
     const user = await openRegistration();
     await user.type(screen.getByLabelText("Full Name"), "Asha");
     await user.type(screen.getByLabelText("Email"), "asha@example.com");
-    await user.type(screen.getByLabelText("Phone"), "12345");
     await user.type(screen.getByLabelText("Occupation"), "Teacher");
     await user.type(screen.getByLabelText("Interests (comma separated)"), "Sports, Education, , Technology");
     await user.type(screen.getByLabelText("Password"), "password");
@@ -103,11 +103,12 @@ describe("registration", () => {
     await waitFor(() => expect(onLogin).toHaveBeenCalledWith(member));
     expect(createUser).toHaveBeenCalledTimes(1);
     expect(createUser).toHaveBeenCalledWith({
-      name: "Asha", email: "asha@example.com", password: "password", phone: "12345", occupation: "Teacher",
+      name: "Asha", email: "asha@example.com", password: "password", occupation: "Teacher",
       interests: ["Sports", "Education", "Technology"], role: "member",
       join_date: new Date().toISOString().split("T")[0],
     });
     expect(vi.mocked(createUser).mock.calls[0][0]).not.toHaveProperty("age");
+    expect(vi.mocked(createUser).mock.calls[0][0]).not.toHaveProperty("phone");
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Registration successful!" }));
   });
 
