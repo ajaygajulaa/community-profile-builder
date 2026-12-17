@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LoginForm from "./LoginForm";
-import { createUser, getUserByEmail } from "@/services/database";
+import { createUser, login } from "@/services/database";
 
-vi.mock("@/services/database", () => ({ createUser: vi.fn(), getUserByEmail: vi.fn() }));
+vi.mock("@/services/database", () => ({ createUser: vi.fn(), login: vi.fn() }));
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 
@@ -48,7 +48,7 @@ describe("authentication styling and login", () => {
 
   it("still signs in a member", async () => {
     const member = { id: "1", name: "Asha", email: "asha@example.com", role: "member" as const, join_date: "2024-01-01" };
-    vi.mocked(getUserByEmail).mockResolvedValue(member);
+    vi.mocked(login).mockResolvedValue(member);
     const onLogin = vi.fn();
     render(<LoginForm onLogin={onLogin} />);
     const user = userEvent.setup();
@@ -56,14 +56,16 @@ describe("authentication styling and login", () => {
     await user.type(screen.getByLabelText("Password"), "password");
     await user.click(screen.getByRole("button", { name: "Sign In" }));
     await waitFor(() => expect(onLogin).toHaveBeenCalledWith(member));
-    expect(getUserByEmail).toHaveBeenCalledWith(member.email);
+    expect(login).toHaveBeenCalledWith(member.email, "password");
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Welcome back!" }));
   });
 
   it("still reports a failed login", async () => {
-    vi.mocked(getUserByEmail).mockResolvedValue(null);
+    vi.mocked(login).mockResolvedValue(null);
     const onLogin = vi.fn();
     render(<LoginForm onLogin={onLogin} />);
+    await userEvent.type(screen.getByLabelText("Email"), "a@b.c");
+    await userEvent.type(screen.getByLabelText("Password"), "bad");
     await userEvent.click(screen.getByRole("button", { name: "Sign In" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Login failed", variant: "destructive" })));
     expect(onLogin).not.toHaveBeenCalled();
@@ -101,12 +103,41 @@ describe("registration", () => {
     await waitFor(() => expect(onLogin).toHaveBeenCalledWith(member));
     expect(createUser).toHaveBeenCalledTimes(1);
     expect(createUser).toHaveBeenCalledWith({
-      name: "Asha", email: "asha@example.com", phone: "12345", occupation: "Teacher",
+      name: "Asha", email: "asha@example.com", password: "password", phone: "12345", occupation: "Teacher",
       interests: ["Sports", "Education", "Technology"], role: "member",
       join_date: new Date().toISOString().split("T")[0],
     });
     expect(vi.mocked(createUser).mock.calls[0][0]).not.toHaveProperty("age");
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Registration successful!" }));
+  });
+
+  it("requires name, email and password before registering", async () => {
+    const onLogin = vi.fn();
+    render(<LoginForm onLogin={onLogin} />);
+    const user = await openRegistration();
+    await user.click(screen.getByRole("button", { name: "Join Community" }));
+    expect(createUser).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Registration failed", description: "Name, email and password are required" }));
+    expect(onLogin).not.toHaveBeenCalled();
+  });
+
+  it("requires email and password before signing in", async () => {
+    render(<LoginForm onLogin={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    expect(login).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Login failed", description: "Enter your email and password" }));
+  });
+
+  it("shows the server's reason when the email is already registered", async () => {
+    vi.mocked(createUser).mockRejectedValue(new Error("Email already registered"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<LoginForm onLogin={vi.fn()} />);
+    const user = await openRegistration();
+    await user.type(screen.getByLabelText("Full Name"), "Asha");
+    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+    await user.type(screen.getByLabelText("Password"), "pw");
+    await user.click(screen.getByRole("button", { name: "Join Community" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Email already registered" })));
   });
 
   it("reports registration failures without signing in", async () => {
@@ -115,6 +146,9 @@ describe("registration", () => {
     const onLogin = vi.fn();
     render(<LoginForm onLogin={onLogin} />);
     const user = await openRegistration();
+    await user.type(screen.getByLabelText("Full Name"), "Asha");
+    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+    await user.type(screen.getByLabelText("Password"), "pw");
     await user.click(screen.getByRole("button", { name: "Join Community" }));
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({

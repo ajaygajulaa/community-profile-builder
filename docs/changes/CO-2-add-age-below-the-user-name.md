@@ -51,3 +51,14 @@ Run `npm test` and `npm run build`. Start `npm run dev` and inspect login and re
 ## Open questions
 
 None.
+
+## Rework: registration and login (CO-2 review)
+
+- Summary: Make registration and login validate and report errors
+- `LoginForm` validates required fields and shows the server's reason (duplicate email, invalid credentials). Registration and login verified against the real SQLite API (hashed password stored, login succeeds).
+- Tests: added "requires name, email and password before registering", "requires email and password before signing in", "shows the server's reason when the email is already registered". `npm test` (6 node, 34 Vitest), `npm run typecheck` and `npm run build` pass.
+
+## Rework 2: "error while registering" (review comment)
+- Registration against the running API succeeded (201, hash stored), so the likely cause is the API not running (only `vite` started), where the browser got a bare failure. `database.ts` now reports "Cannot reach the server. Start it with "npm run dev"…" for network errors or empty 5xx responses.
+- Server normalises email (trim, lowercase) on register and login, so `Asha@x.com` and `asha@x.com` are one account.
+- Test: `server.test.ts` "treats email case and surrounding spaces as the same address".

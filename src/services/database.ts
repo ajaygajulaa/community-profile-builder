@@ -1,6 +1,4 @@
 
-import { supabase } from "@/integrations/supabase/client";
-
 export interface User {
   id: string;
   name: string;
@@ -35,129 +33,99 @@ export interface MediaFile {
   uploaded_at: string;
 }
 
+export type FundType = 'ganesh_chanda' | 'marriage_gold';
+
+export interface Contribution {
+  id: string;
+  user_id: string;
+  user_name: string;
+  fund_type: FundType;
+  amount: number;
+  created_at: string;
+}
+
+export interface ContributionSummary {
+  contributions: Contribution[];
+  perPerson: { user_id: string; user_name: string; fund_type: FundType; amount: number }[];
+  totals: Record<FundType, number>;
+}
+
+export type NewUser = Omit<User, 'id'> & { password: string };
+
+// Talks to the local SQLite API server (see server/). The session token lives in sessionStorage.
+const TOKEN_KEY = 'vyh_token';
+
+const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+  const headers = new Headers(init.headers);
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (typeof init.body === 'string') headers.set('Content-Type', 'application/json');
+  const unreachable = 'Cannot reach the server. Start it with "npm run dev" (the API must be running).';
+  let response: Response;
+  try {
+    response = await fetch(path, { ...init, headers });
+  } catch {
+    throw new Error(unreachable);
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    if (!body.error && response.status >= 500) throw new Error(unreachable);
+    throw new Error(body.error || `Request failed (${response.status})`);
+  }
+  return response.status === 204 ? (undefined as T) : response.json();
+};
+
+const send = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+
+export const mediaUrl = (file: Pick<MediaFile, 'filename'>): string => `/uploads/${encodeURIComponent(file.filename)}`;
+
+// Auth
+export const login = async (email: string, password: string): Promise<User | null> => {
+  try {
+    const { user, token } = await request<{ user: User; token: string }>('/api/login', send('POST', { email, password }));
+    sessionStorage.setItem(TOKEN_KEY, token);
+    return user;
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Invalid email or password') return null;
+    throw error;
+  }
+};
+
+export const createUser = async (userData: NewUser): Promise<User> => {
+  const { user, token } = await request<{ user: User; token: string }>('/api/register', send('POST', userData));
+  sessionStorage.setItem(TOKEN_KEY, token);
+  return user;
+};
+
+export const logout = (): void => sessionStorage.removeItem(TOKEN_KEY);
+
 // User operations
-export const getUsers = async (): Promise<User[]> => {
-  const { data, error } = await supabase
-    .from('users')
-    .select('*')
-    .order('created_at', { ascending: true });
-  
-  if (error) throw error;
-  
-  return (data || []).map(user => ({
-    ...user,
-    role: user.role as 'admin' | 'member'
-  }));
-};
+export const getUsers = (): Promise<User[]> => request<User[]>('/api/users');
 
-export const getUserByEmail = async (email: string): Promise<User | null> => {
-  const { data, error } = await supabase
-    .from('users')
-    .select('*')
-    .eq('email', email)
-    .single();
-  
-  if (error && error.code !== 'PGRST116') throw error;
-  
-  if (!data) return null;
-  
-  return {
-    ...data,
-    role: data.role as 'admin' | 'member'
-  };
-};
+export const getUserByEmail = async (email: string): Promise<User | null> =>
+  (await getUsers()).find(user => user.email === email) ?? null;
 
-export const createUser = async (userData: Omit<User, 'id'>): Promise<User> => {
-  const { data, error } = await supabase
-    .from('users')
-    .insert([userData])
-    .select()
-    .single();
-  
-  if (error) throw error;
-  
-  return {
-    ...data,
-    role: data.role as 'admin' | 'member'
-  };
-};
-
-export const deleteUser = async (userId: string): Promise<void> => {
-  const { error } = await supabase
-    .from('users')
-    .delete()
-    .eq('id', userId);
-  
-  if (error) throw error;
-};
+export const deleteUser = (userId: string): Promise<void> =>
+  request<void>(`/api/users/${encodeURIComponent(userId)}`, { method: 'DELETE' });
 
 // Financial data operations
-export const getFinancialData = async (): Promise<FinancialData[]> => {
-  const { data, error } = await supabase
-    .from('financial_data')
-    .select('*');
-  
-  if (error) throw error;
-  
-  return (data || []).map(item => ({
-    ...item,
-    type: item.type as 'ganesh_chanda' | 'marriage_gold'
-  }));
-};
+export const getFinancialData = (): Promise<FinancialData[]> => request<FinancialData[]>('/api/funds');
 
-export const updateFinancialData = async (type: 'ganesh_chanda' | 'marriage_gold', updates: Partial<FinancialData>): Promise<void> => {
-  const { error } = await supabase
-    .from('financial_data')
-    .update(updates)
-    .eq('type', type);
-  
-  if (error) throw error;
-};
+export const updateFinancialData = (type: FundType, updates: Partial<FinancialData>): Promise<void> =>
+  request<void>(`/api/funds/${type}`, send('PATCH', updates));
+
+// Contributions (admin only)
+export const getContributions = (): Promise<ContributionSummary> => request<ContributionSummary>('/api/contributions');
+
+export const addContribution = (userId: string, fundType: FundType, amount: number): Promise<Contribution> =>
+  request<Contribution>('/api/contributions', send('POST', { user_id: userId, fund_type: fundType, amount }));
 
 // Media file operations
-export const getMediaFiles = async (): Promise<MediaFile[]> => {
-  const { data, error } = await supabase
-    .from('media_files')
-    .select('*')
-    .order('uploaded_at', { ascending: false });
-  
-  if (error) throw error;
-  
-  return (data || []).map(file => ({
-    ...file,
-    file_type: file.file_type as 'image' | 'video'
-  }));
-};
+export const getMediaFiles = (): Promise<MediaFile[]> => request<MediaFile[]>('/api/media');
 
-export const uploadMediaFile = async (file: File, description?: string, uploadedBy?: string): Promise<MediaFile> => {
-  // Upload file to storage
-  const fileExt = file.name.split('.').pop();
-  const fileName = `${Date.now()}.${fileExt}`;
-  const filePath = `${fileName}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from('media')
-    .upload(filePath, file);
-
-  if (uploadError) throw uploadError;
-
-  // Save file metadata to database
-  const { data, error } = await supabase
-    .from('media_files')
-    .insert([{
-      filename: fileName,
-      file_type: file.type.startsWith('image/') ? 'image' : 'video',
-      file_size: file.size,
-      description,
-      uploaded_by: uploadedBy
-    }])
-    .select()
-    .single();
-
-  if (error) throw error;
-  
-  return {
-    ...data,
-    file_type: data.file_type as 'image' | 'video'
-  };
+export const uploadMediaFile = (file: File, description?: string): Promise<MediaFile> => {
+  const form = new FormData();
+  form.append('file', file);
+  if (description) form.append('description', description);
+  return request<MediaFile>('/api/media', { method: 'POST', body: form });
 };

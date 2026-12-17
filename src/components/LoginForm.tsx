@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { getUserByEmail, createUser, type User } from "@/services/database";
+import { login, createUser, type User } from "@/services/database";
 
 interface LoginFormProps {
   onLogin: (user: User) => void;
@@ -28,32 +28,23 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
   const { toast } = useToast();
 
   const handleLogin = async () => {
+    if (!loginEmail.trim() || !loginPassword) {
+      toast({ title: "Login failed", description: "Enter your email and password", variant: "destructive" });
+      return;
+    }
     setIsLoading(true);
     try {
-      const user = await getUserByEmail(loginEmail);
-      
+      const user = await login(loginEmail, loginPassword);
+
       if (user) {
-        // Check for admin credentials
-        if (user.role === "admin" && loginEmail === "admin@gmail.com" && loginPassword === "admin@123") {
-          onLogin(user);
-          toast({
-            title: "Welcome back Admin!",
-            description: `Successfully logged in as ${user.name}`,
-          });
-          return;
-        }
-        
-        // For regular users, any password works (demo purposes)
-        if (user.role === "member") {
-          onLogin(user);
-          toast({
-            title: "Welcome back!",
-            description: `Successfully logged in as ${user.name}`,
-          });
-          return;
-        }
+        onLogin(user);
+        toast({
+          title: user.role === "admin" ? "Welcome back Admin!" : "Welcome back!",
+          description: `Successfully logged in as ${user.name}`,
+        });
+        return;
       }
-      
+
       toast({
         title: "Login failed",
         description: "Invalid email or password",
@@ -63,7 +54,7 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
       console.error('Login error:', error);
       toast({
         title: "Login failed",
-        description: "An error occurred during login",
+        description: error instanceof Error && error.message ? error.message : "An error occurred during login",
         variant: "destructive",
       });
     } finally {
@@ -72,11 +63,16 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
   };
 
   const handleRegister = async () => {
+    if (!registerData.name.trim() || !registerData.email.trim() || !registerData.password) {
+      toast({ title: "Registration failed", description: "Name, email and password are required", variant: "destructive" });
+      return;
+    }
     setIsLoading(true);
     try {
       const newUser = await createUser({
         name: registerData.name,
         email: registerData.email,
+        password: registerData.password,
         phone: registerData.phone,
         occupation: registerData.occupation,
         interests: registerData.interests.split(",").map(i => i.trim()).filter(i => i),
@@ -93,7 +89,7 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
       console.error('Registration error:', error);
       toast({
         title: "Registration failed",
-        description: "An error occurred during registration",
+        description: error instanceof Error && error.message ? error.message : "An error occurred during registration",
         variant: "destructive",
       });
     } finally {
@@ -153,12 +149,6 @@ const LoginForm = ({ onLogin }: LoginFormProps) => {
                 >
                   {isLoading ? "Signing In..." : "Sign In"}
                 </Button>
-                <div className="text-sm text-gray-600 mt-4">
-                  <p className="font-medium">Demo Accounts:</p>
-                  <p>User: priya.sharma@gmail.com (any password)</p>
-                  <p>Admin: admin@gmail.com</p>
-                  <p>Admin Password: admin@123</p>
-                </div>
               </TabsContent>
               
               <TabsContent value="register" className="space-y-4">

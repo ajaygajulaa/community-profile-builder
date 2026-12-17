@@ -4,7 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import App from "./App";
 
 vi.mock("@/services/database", () => ({
-  getUserByEmail: vi.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
   getUsers: vi.fn(),
   getFinancialData: vi.fn(),
   getMediaFiles: vi.fn(),

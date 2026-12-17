@@ -32,7 +32,7 @@ cd <YOUR_PROJECT_NAME>
 # Step 3: Install the necessary dependencies.
 npm i
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Step 4: Start the SQLite API server (port 3001) and the Vite dev server together.
 npm run dev
 ```
 
@@ -52,13 +52,21 @@ npm run dev
 
 ## Tests
 
-Run `npm test` to check the shared green heading style, the pink login and registration screen, authentication, member welcome age display, and Home–Profile navigation. Interaction tests use mocked database data and do not contact Supabase.
+Run `npm test` to check the shared green heading style, the pink login and registration screen, authentication, member welcome age display, and Home–Profile navigation. Interaction tests use mocked services; `server/server.test.ts` tests the API against an in-memory SQLite database.
 
 The login and registration screen uses a local pink palette; headings and colors elsewhere retain their existing styles.
 
 After signing in, members can select **Profile** on Home to view their details and **Back to Home** to return. Logout is available on both screens; a new member session starts on Home. Administrators continue to use the separate dashboard.
 
 Registration does not ask for age or submit it for new members. Existing saved ages are retained; the member home welcome shows the saved age in red below the user's name, or "Not provided" when no age is saved.
+
+## Database (SQLite)
+
+Data lives in a SQLite file (`data/app.db`, git-ignored) owned by a small Express server in `server/`; the browser talks to it through `/api` (proxied by Vite). Tables: `users` (passwords stored as bcrypt hashes), `financial_data`, `contributions` (what each person gave; fund totals are the sum), `media_files` (files saved in `uploads/`, git-ignored), `sessions`.
+
+- `npm run dev` runs the API and Vite; `npm run server` runs only the API.
+- Env: `PORT` (3001), `DB_FILE`, `UPLOADS_DIR`, `ADMIN_PASSWORD` (seeded admin `admin@gmail.com`, default password `admin@123`; change it outside demos).
+- Admins record contributions on the dashboard and see each person's amount and the total per fund.
 
 ## What technologies are used for this project?
 
@@ -69,6 +77,7 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+- SQLite (better-sqlite3) with an Express API
 
 ## How can I deploy this project?
 

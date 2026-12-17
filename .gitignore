@@ -26,3 +26,7 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# SQLite data and uploaded media
+data
+uploads
