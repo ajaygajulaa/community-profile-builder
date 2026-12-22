@@ -7,7 +7,7 @@ Lock in lang="en" on the page html element with a test
 `index.html` already had `<html lang="en">`; no code change was needed. Added `src/components/PageLanguage.test.mjs`.
 
 ## Decisions
-CI fix: removed the `fails` job from `.github/workflows/ci.yml` (it ran `echo "Simulated failure" && exit 1` and always failed).
+Reverted `.github/workflows/ci.yml` to match develop: the GitHub App cannot push workflow changes, and this ticket should not touch it. The `CI / fails` job (`echo "Simulated failure" && exit 1`) exists on develop and always fails; it is outside this ticket and needs a human to remove it.
 Followed the existing PageTitle.test.mjs style (reads index.html).
 
 ## How each criterion is met
@@ -23,4 +23,4 @@ Added PageLanguage.test.mjs; passes. Full `npm test`: 35 passed.
 None.
 
 ## Open questions
-None.
+The `fails` CI job on develop always fails; someone with workflow permissions must remove it.
