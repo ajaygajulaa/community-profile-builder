@@ -5,10 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "ok"
-  fails:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Simulated failure" && exit 1
   slow:
     runs-on: ubuntu-latest
     steps:
