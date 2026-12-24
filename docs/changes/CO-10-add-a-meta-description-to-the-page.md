@@ -7,7 +7,7 @@ Set page meta description text
 ## What changed
 
 - `index.html`: the existing `<meta name="description">` content changed from "Lovable Generated Project" to "Build and share your community profile".
-- `src/components/MetaDescription.test.mjs` (new): test for the tag.
+- `src/components/MetaDescription.test.mjs` (new): test for the tag. Review fix: it now resolves index.html relative to the test file, matches the tag whatever the attribute order, and compares the content exactly.
 
 ## Decisions
 
